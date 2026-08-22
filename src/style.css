@@ -11,6 +11,9 @@ footer { margin-top:42px; padding-top:17px; border-top:1px solid var(--line); co
 @media (max-width:950px) { .game-shell { padding:25px 24px }.play-layout { grid-template-columns:1fr 1fr; gap:20px }.board-wrap { grid-column:1 / -1; grid-row:1 }.score-panel,.control-panel { min-height:210px; padding:18px 8px 0 }.control-panel { grid-column:2; grid-row:2 }.score-panel { grid-column:1; grid-row:2 }.tip { max-width:170px } }
 @media (max-width:560px) { .game-shell { padding:18px 16px }.topbar { padding-bottom:22px }.tiny-note { display:none }.intro { padding:29px 3px 25px }.intro h1 { font-size:34px }.mascot { margin-right:0; padding:10px 12px; font-size:20px }.play-layout { display:flex; flex-direction:column; gap:8px; align-items:stretch }.board-wrap { order:0 }.score-panel,.control-panel { width:100%; min-height:auto; padding:17px 3px }.score-panel { order:1 }.control-panel { order:2 }.score-value { display:inline-block; margin:0 25px 10px 0; font-size:40px }.stat-row { display:inline-flex; gap:12px; margin-right:18px; padding:0 14px 0 0; border:0 }.divider,.tip,.key-hint { display:none }.d-pad { margin:9px auto 17px }.board-foot { align-items:flex-start; gap:10px; line-height:1.5 }.board-foot span:first-child { max-width:220px } footer { margin-top:23px } }
 .theme-picker { margin-top:25px; padding-top:16px; border-top:1px solid var(--line) }
+.food-guide { margin:0 0 17px; color:var(--muted); font-size:10px; line-height:1.9 }
+.food-guide .guide-title { margin-bottom:3px; color:var(--ink); font-weight:700; font-size:11px }
+.food-guide b { float:right; color:var(--coral); font-weight:700 }
 .theme-label { margin-bottom:10px; color:var(--muted); font-size:11px }
 .swatches { display:flex; gap:8px }
 .swatch { width:23px; height:23px; border:2px solid transparent; border-radius:50%; box-shadow:0 0 0 1px var(--line); transition:transform .2s }
@@ -19,4 +22,4 @@ footer { margin-top:42px; padding-top:17px; border-top:1px solid var(--line); co
 .swatch-mint { background:#a9d4c8 }
 .swatch-lilac { background:#cdb9df }
 .swatch-peach { background:#efb894 }
-@media (max-width:560px) { .theme-picker { margin-top:20px; padding-top:13px } }
+@media (max-width:560px) { .theme-picker { margin-top:20px; padding-top:13px } .food-guide { display:none } }

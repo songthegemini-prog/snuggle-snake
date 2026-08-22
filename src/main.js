@@ -2,7 +2,7 @@ import './style.css'
 
 document.querySelector('#app').innerHTML = `
   <main class="game-shell">
-    <header class="topbar"><div class="brand-lockup"><span class="brand-mark">✦</span><span>snuggle snake</span></div><div class="top-actions"><span class="tiny-note">โหมดพักใจ</span><button class="icon-button" id="soundButton" type="button" aria-label="เปิดหรือปิดเสียง">♪</button></div></header>
+    <header class="topbar"><div class="brand-lockup"><span class="brand-mark">✦</span><span>snuggle snake</span></div><div class="top-actions"><span class="tiny-note">โหมดพักใจ</span><button class="icon-button muted" id="soundButton" type="button" aria-label="เปิดเสียง" title="เปิดเสียง">×</button></div></header>
     <section class="intro"><div><p class="eyebrow">เกมงูจิบิแสนละมุน</p><h1>เก็บขนมให้ครบ<br><em>แล้วโตไปด้วยกัน</em></h1></div><div class="mascot" aria-hidden="true">૮ ˶ᵔ ᵕ ᵔ˶ ა</div></section>
     <section class="play-layout">
       <aside class="score-panel"><div class="panel-label">คะแนนของฉัน</div><div class="score-value" id="score">000</div><div class="stat-row"><span>สถิติสูงสุด</span><strong id="best">000</strong></div><div class="stat-row"><span>เลเวล</span><strong id="level">01</strong></div><div class="stat-row"><span>ความเร็ว</span><strong id="speed">ชิล ๆ</strong></div><div class="divider"></div><div class="food-guide"><div class="guide-title">ขนมของวันนี้</div><div>🍒 เชอร์รี่ <b>+1</b></div><div>🍓 สตรอว์เบอร์รี่ <b>+3</b></div><div>💎 คริสตัล <b>+5</b></div></div><p class="tip"><span>✿</span> ของหายากจะอยู่หลังสิ่งกีดขวางนะ</p></aside>
@@ -26,10 +26,11 @@ let score = 0
 let running = false
 let paused = false
 let timer
-let soundOn = true
+let soundOn = false
 let audioContext
 let lofiTimer
 let lofiStep = 0
+let lofiAudio
 const bestKey = 'snuggle-snake-best'
 const scoreElement = document.querySelector('#score')
 const bestElement = document.querySelector('#best')
@@ -72,8 +73,9 @@ function playTone(frequency, duration, volume, type = 'sine') { const audio = ge
 function beep() { playTone(520, 0.08, 0.035, 'triangle') }
 async function playSoundTest() { const audio = getAudioContext(); if (!audio) { soundButton.title = 'เบราว์เซอร์นี้ไม่รองรับเสียงเกม'; return }; try { await audio.resume(); if (soundOn) playTone(660, 0.22, 0.18, 'triangle') } catch { soundButton.title = 'โปรดอนุญาตเสียงจากเว็บไซต์นี้' } }
 function playLofiStep() { if (!soundOn) return; const chords = [[196, 233, 294], [174, 220, 262], [220, 262, 330], [196, 247, 294]]; const chord = chords[lofiStep % chords.length]; chord.forEach((frequency, index) => playTone(frequency, 1.7, index === 0 ? 0.042 : 0.027)); if (lofiStep % 2 === 0) playTone(chord[0] / 2, 0.45, 0.032, 'triangle'); lofiStep += 1 }
-async function startLofi() { if (!soundOn) return; stopLofi(); const audio = getAudioContext(); if (!audio) return; try { await audio.resume() } catch { return }; if (!soundOn) return; playLofiStep(); lofiTimer = setInterval(playLofiStep, 1800) }
-function stopLofi() { clearInterval(lofiTimer); lofiTimer = undefined }
+function createLofiAudio() { const sampleRate = 22050; const seconds = 7.2; const samples = sampleRate * seconds; const buffer = new ArrayBuffer(44 + samples * 2); const view = new DataView(buffer); const writeText = (offset, text) => [...text].forEach((character, index) => view.setUint8(offset + index, character.charCodeAt(0))); writeText(0, 'RIFF'); view.setUint32(4, 36 + samples * 2, true); writeText(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeText(36, 'data'); view.setUint32(40, samples * 2, true); const chords = [[196, 233, 294], [174, 220, 262], [220, 262, 330], [196, 247, 294]]; for (let index = 0; index < samples; index += 1) { const time = index / sampleRate; const chord = chords[Math.floor(time / 1.8) % chords.length]; const envelope = Math.min(1, time * 8, (seconds - time) * 8); const tone = chord.reduce((sum, frequency) => sum + Math.sin(time * Math.PI * 2 * frequency) * 0.14, 0) + Math.sin(time * Math.PI * chord[0]) * 0.12; view.setInt16(44 + index * 2, Math.max(-1, Math.min(1, tone * envelope)) * 32767, true) } return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' })) }
+function startLofi() { if (!soundOn) return; stopLofi(); if (!lofiAudio) { lofiAudio = new Audio(createLofiAudio()); lofiAudio.loop = true; lofiAudio.volume = 1 } lofiAudio.currentTime = 0; lofiAudio.play().catch(() => {}) }
+function stopLofi() { if (lofiAudio) { lofiAudio.pause(); lofiAudio.currentTime = 0 } }
 document.addEventListener('keydown', (event) => { const keys = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } }; if (keys[event.key]) { event.preventDefault(); changeDirection(keys[event.key]) }; if (event.key === ' ') togglePause() })
 document.querySelectorAll('[data-direction]').forEach((button) => button.addEventListener('click', () => changeDirection({ up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[button.dataset.direction])))
-startButton.addEventListener('click', startGame); pauseButton.addEventListener('click', togglePause); soundButton.addEventListener('click', (event) => { soundOn = !soundOn; event.currentTarget.textContent = soundOn ? '♪' : '×'; event.currentTarget.classList.toggle('muted', !soundOn); if (soundOn) { startLofi(); playSoundTest() } else stopLofi() }); document.querySelectorAll('.swatch').forEach((swatch) => swatch.addEventListener('click', () => applyTheme(swatch.dataset.theme))); applyTheme(currentTheme); resetGame()
+startButton.addEventListener('click', startGame); pauseButton.addEventListener('click', togglePause); soundButton.addEventListener('click', (event) => { soundOn = !soundOn; event.currentTarget.textContent = soundOn ? '♪' : '×'; event.currentTarget.title = soundOn ? 'ปิดเสียง' : 'เปิดเสียง'; event.currentTarget.setAttribute('aria-label', soundOn ? 'ปิดเสียง' : 'เปิดเสียง'); event.currentTarget.classList.toggle('muted', !soundOn); if (soundOn) { startLofi(); playSoundTest() } else stopLofi() }); document.querySelectorAll('.swatch').forEach((swatch) => swatch.addEventListener('click', () => applyTheme(swatch.dataset.theme))); applyTheme(currentTheme); resetGame()
